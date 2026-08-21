@@ -1,0 +1,107 @@
+# Architecture
+
+## System boundaries
+
+B-SCAN Connect is a modular monolith: one Next.js application owns the public UI, authenticated UI, server-side use cases, authorization, validation, and database access. Prisma owns the relational model and migrations. SQLite is the local semester database; PostgreSQL is the intended later deployment database.
+
+External organizations remain systems of record for final eligibility, admission, employment, and service decisions. Source websites and the researched spreadsheet provide evidence but never bypass administrator review. Email is a future outbound adapter. No external provider, scraper, SMS service, AI API, or deployment is part of Phase 0.
+
+```mermaid
+flowchart LR
+    Browser[Accessible web browser] --> Next[Next.js modular monolith]
+    Next --> Auth[Authentication and server authorization]
+    Next --> UseCases[Content, matching, referral, application use cases]
+    UseCases --> Prisma[Prisma repository layer]
+    Prisma --> DB[(SQLite local / PostgreSQL later)]
+    UseCases --> Outbox[Notification outbox]
+    Outbox -. Phase later .-> Email[Email adapter]
+    Sources[Web sources and reviewed spreadsheet] --> Import[Validation and review staging]
+    Import --> UseCases
+```
+
+## Responsibilities
+
+### Frontend
+
+- App Router server components render public and authenticated pages by default.
+- Client components are limited to interaction that requires browser state.
+- Reusable controls implement labels, focus, error association, status announcements, and large targets.
+- Locale messages are separated from page structure; English is first and Bangla follows.
+- Public projections contain only allowlisted fields.
+
+### Server
+
+- Route handlers/server actions validate untrusted input with Zod.
+- Use-case functions load the authenticated subject, check role and object ownership, validate state transitions, write audit history, and return safe result types.
+- Server code decides whether a user may access or mutate data; navigation visibility is only presentation.
+- Matching reads a consented private profile but returns only explanations appropriate to that user.
+
+### Database
+
+- Prisma migrations are reviewed and committed; the local `.db` is ignored.
+- Foreign keys preserve ownership and history. App validation enforces “exactly one target” for polymorphic saved/referral/source/verification records until PostgreSQL check constraints are introduced.
+- Indexes follow known list, status, owner, deadline, and review-date queries.
+- Sensitive and internal fields are never selected by public repository functions.
+
+## Authentication and authorization plan
+
+Phase 0 defines role/permission policy but does not authenticate users. Phase 1 will add minimal secure credentials authentication with a maintained session library, Argon2id password hashes, secure HttpOnly/SameSite cookies, CSRF protection, login throttling, session rotation, and generic failure messages.
+
+A development administrator will be created only by an explicit local seed command using environment-provided email/password values. The seed will hash the password, refuse missing or obviously weak values, update no production data, and never print or commit credentials.
+
+Authorization order for every protected operation:
+
+1. Require an authenticated, active user.
+2. Require the named permission.
+3. Check ownership or assignment for the specific record.
+4. Validate the requested workflow transition and publication evidence.
+5. Perform the write and sanitized audit entry in one transaction.
+
+## Content, provenance, and verification
+
+`Organization`, `Service`, and `Opportunity` are workflow records. Each has one or more `SourceReference` rows and review history in `VerificationRecord`. Evidence captures URL, source title, access date, optional source date, verification status, verifier, last verified date, next review date, and private notes. Public source URLs must be absolute `http:` or `https:` URLs without embedded credentials. HTTPS is preferred, while HTTP remains supported for legitimate organizations that have not yet enabled HTTPS.
+
+Phase 1 publication validation must require at least one adequate source and a current `VERIFIED` review containing verifier, verification date, and future next-review date. Access and verification dates cannot be in the future; each access date must be earlier than or equal to the verification date; and the next-review date must be later than both verification and the validation time. The server must reject direct `DRAFT → PUBLISHED` changes. A public mapper revalidates evidence before exposing source facts, verification status/date, and next review date, and it never returns verifier identity where inappropriate or `internalNotes`.
+
+## Notifications
+
+Domain operations will create a database `Notification` and, when email is enabled, an outbox job in the same transaction. A background worker or scheduled job will deliver through an email adapter later. Provider errors will retry with bounded backoff and must not roll back the original referral/application update. Notification content will avoid unnecessary disability details.
+
+Phase 0 models notifications and preferences only; it sends nothing.
+
+## Data import
+
+Import follows working manual CRUD, not the reverse:
+
+1. Upload/read the reviewed workbook into staging without publishing.
+2. Validate required fields, URLs, dates, enums, and relationships.
+3. Normalize text while preserving original cell values and sheet/row provenance.
+4. Detect likely duplicates and show a review preview.
+5. Require an administrator to resolve errors and approve records into `DRAFT` or `UNDER_REVIEW`.
+6. Use the same verification and publication rules as manual CRUD.
+
+Imports never treat an inference as a confirmed fact and never copy internal/private contacts into public fields without approval.
+
+## Privacy and security controls
+
+- Data minimization, voluntary fields, matching consent, and purpose limitation.
+- Field-level public allowlists and separate internal repository queries.
+- Server-side role plus object-level authorization.
+- Zod validation, output encoding through React, safe URL validation, and parameterized Prisma queries.
+- Password/session protections in Phase 1; secret values only in ignored environment files.
+- Sanitized audit summaries without disability details, application notes, referral notes, tokens, or password data.
+- Retention/deletion rules and security review before any real-user deployment.
+- Aggregate analytics with small-cell suppression before exposing sensitive breakdowns.
+
+## Deployment-ready direction
+
+The app remains local in Phase 0. A later deployment will use PostgreSQL, encrypted transport, managed secrets, database backups, structured non-sensitive logs, migration automation with review, health checks, and separate development/staging/production configuration. SQLite-specific assumptions must stay behind Prisma and application services.
+
+## Architectural decisions
+
+- **Modular monolith over microservices:** fewer deployment and consistency problems for a semester team.
+- **Generalized opportunity table:** common search, provenance, matching, and application fields stay in one model; a few type-specific nullable fields are an acceptable semester trade-off.
+- **Service remains separate:** services support durable discovery and referrals, while opportunities are generally time-bound and application-oriented.
+- **Computed matching:** do not persist Phase 0 match results, avoiding stale sensitive snapshots; persist only later if an audited use case requires it.
+- **Evidence is relational:** source and verification data are first-class records rather than unqueryable JSON or prose.
+- **Manual workflow before import:** establishes validation, authorization, audit, and public projection behavior before adding bulk complexity.

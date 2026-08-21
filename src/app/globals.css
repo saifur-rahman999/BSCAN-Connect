@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-page: #f7faf8;
+  --color-surface: #ffffff;
+  --color-primary: #0b7a53;
+  --color-primary-strong: #075c3f;
+  --color-primary-soft: #dff4ea;
+  --color-border: #d4e3da;
+  --color-ink: #17231d;
+  --color-muted: #52655b;
+  --color-danger: #b42318;
+  --color-warning: #8a4b08;
+  --color-warning-soft: #fff3d6;
+  --font-sans: Arial, "Noto Sans Bengali", "Segoe UI", sans-serif;
+  --shadow-card: 0 18px 50px -32px rgb(23 35 29 / 0.3);
+}
+
+:root {
+  color-scheme: light;
+  background: var(--color-page);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: var(--color-page);
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--color-primary-soft);
+  color: var(--color-ink);
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  transform: translateY(-180%);
+  border-radius: 0.5rem;
+  background: var(--color-ink);
+  color: white;
+  padding: 0.75rem 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 160ms ease-out;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
