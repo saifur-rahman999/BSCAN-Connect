@@ -8,6 +8,7 @@ const navigationState = vi.hoisted(() => ({ pathname: "/" }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => navigationState.pathname,
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
 describe("AppShell", () => {
@@ -40,6 +41,17 @@ describe("AppShell", () => {
       );
     }
     expect(within(navigation).queryByRole("link", { name: /admin/i })).not.toBeInTheDocument();
+    const accountNavigation = screen.getByRole("navigation", {
+      name: "Account navigation",
+    });
+    expect(within(accountNavigation).getByRole("link", { name: "Register" })).toHaveAttribute(
+      "href",
+      "/register",
+    );
+    expect(within(accountNavigation).getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/sign-in",
+    );
   });
 
   it("marks the homepage brand as the current accessible home link", () => {
@@ -99,5 +111,47 @@ describe("AppShell", () => {
     currentLink.focus();
     expect(currentLink).toHaveFocus();
     expect(currentLink).toHaveAttribute("aria-current", "page");
+  });
+
+  it("shows account state and Admin only when server authorization permits it", () => {
+    const { rerender } = render(
+      <AppShell account={{ displayName: "Fictional User", canAccessAdmin: false }}>
+        Account content
+      </AppShell>,
+    );
+
+    const accountNavigation = screen.getByRole("navigation", {
+      name: "Account navigation",
+    });
+    expect(within(accountNavigation).getByText(/Signed in as/)).toHaveTextContent(
+      "Fictional User",
+    );
+    expect(within(accountNavigation).getByRole("button", { name: "Sign out" })).toBeVisible();
+    expect(within(accountNavigation).queryByRole("link", { name: "Admin" })).toBeNull();
+    expect(within(accountNavigation).queryByRole("link", { name: "Register" })).toBeNull();
+
+    rerender(
+      <AppShell account={{ displayName: "Fictional Admin", canAccessAdmin: true }}>
+        Account content
+      </AppShell>,
+    );
+    expect(within(accountNavigation).getByRole("link", { name: "Admin" })).toHaveAttribute(
+      "href",
+      "/admin",
+    );
+  });
+
+  it("keeps a generic sign-out action available for an inactive session", () => {
+    render(<AppShell hasInactiveSession>Inactive session content</AppShell>);
+
+    const accountNavigation = screen.getByRole("navigation", {
+      name: "Account navigation",
+    });
+    expect(within(accountNavigation).getByRole("status")).toHaveTextContent(
+      "Your session is no longer active. Please sign in again.",
+    );
+    expect(within(accountNavigation).getByRole("button", { name: "Sign out" })).toBeVisible();
+    expect(within(accountNavigation).queryByText(/Signed in as/)).toBeNull();
+    expect(within(accountNavigation).queryByRole("link", { name: "Admin" })).toBeNull();
   });
 });

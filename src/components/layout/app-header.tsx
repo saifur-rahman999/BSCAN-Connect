@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { enMessages } from "@/i18n/messages/en";
 import { primaryNavigation } from "@/lib/navigation";
 
@@ -17,7 +18,18 @@ export function isNavigationItemCurrent(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppHeader() {
+export type HeaderAccount = {
+  displayName: string;
+  canAccessAdmin: boolean;
+};
+
+export function AppHeader({
+  account = null,
+  hasInactiveSession = false,
+}: {
+  account?: HeaderAccount | null;
+  hasInactiveSession?: boolean;
+}) {
   const pathname = usePathname();
   const isHomePage = pathname === "/";
 
@@ -33,25 +45,91 @@ export function AppHeader() {
           {enMessages.brand}
         </Link>
 
-        <nav aria-label={enMessages.navigation.label}>
-          <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            {primaryNavigation.map((item) => {
-              const isCurrent = isNavigationItemCurrent(pathname, item.href);
+        <div className="flex flex-col gap-3 xl:items-end">
+          <nav aria-label={enMessages.navigation.label}>
+            <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              {primaryNavigation.map((item) => {
+                const isCurrent = isNavigationItemCurrent(pathname, item.href);
 
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={isCurrent ? "page" : undefined}
-                    className={`${navigationLinkStyles} ${isCurrent ? currentPageStyles : ""}`.trim()}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={isCurrent ? "page" : undefined}
+                      className={`${navigationLinkStyles} ${isCurrent ? currentPageStyles : ""}`.trim()}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          <nav aria-label="Account navigation">
+            <ul className="flex flex-wrap items-center gap-2">
+              {account ? (
+                <>
+                  <li className="min-h-11 px-2 py-2 text-sm text-muted">
+                    Signed in as <span className="font-bold text-ink">{account.displayName}</span>
+                  </li>
+                  {account.canAccessAdmin ? (
+                    <li>
+                      <Link
+                        href="/admin"
+                        aria-current={
+                          isNavigationItemCurrent(pathname, "/admin") ? "page" : undefined
+                        }
+                        className={`${navigationLinkStyles} ${
+                          isNavigationItemCurrent(pathname, "/admin") ? currentPageStyles : ""
+                        }`.trim()}
+                      >
+                        Admin
+                      </Link>
+                    </li>
+                  ) : null}
+                  <li>
+                    <SignOutButton />
+                  </li>
+                </>
+              ) : hasInactiveSession ? (
+                <>
+                  <li className="max-w-sm px-2 py-2 text-sm text-muted" role="status">
+                    Your session is no longer active. Please sign in again.
+                  </li>
+                  <li>
+                    <SignOutButton />
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li>
+                    <Link
+                      href="/register"
+                      aria-current={pathname === "/register" ? "page" : undefined}
+                      className={`${navigationLinkStyles} ${
+                        pathname === "/register" ? currentPageStyles : ""
+                      }`.trim()}
+                    >
+                      Register
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/sign-in"
+                      aria-current={pathname === "/sign-in" ? "page" : undefined}
+                      className={`${navigationLinkStyles} ${
+                        pathname === "/sign-in" ? currentPageStyles : ""
+                      }`.trim()}
+                    >
+                      Sign in
+                    </Link>
+                  </li>
+                </>
+              )}
+            </ul>
+          </nav>
+        </div>
       </div>
     </header>
   );

@@ -46,6 +46,9 @@ Accessibility is a release criterion, not a later visual polish task. Prefer ser
 - An error summary links to each invalid field and uses plain corrective language.
 - Preserve entered non-sensitive values after a validation failure.
 - Never reveal whether another person's account exists through an authentication error.
+- Registration and sign-in use visible labels, instructions, autocomplete, linked field errors, a focusable error summary, live completion feedback, logical native keyboard order, and touch targets of at least 44 CSS pixels.
+- Current-page indication and keyboard focus remain separate. Guest/account/admin header states keep the same responsive navigation semantics. An inactive session reveals no identity or account-status detail, announces that the session is no longer active, and retains a keyboard-accessible Sign out control at narrow widths.
+- Authentication timeout behavior is limited to a seven-day prototype session; production timeout warnings and extension behavior require later user research.
 - Consent controls explain why sensitive information is requested and how it will be used.
 
 ## Color and visual design

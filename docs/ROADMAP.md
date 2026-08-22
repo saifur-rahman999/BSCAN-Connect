@@ -8,15 +8,18 @@ Each phase is a small, demonstrable vertical slice. A phase begins only after it
 
 **Acceptance:** no fabricated listings or secrets; planned functionality is labelled; Prisma formatting/validation/generation/migration, lint, type-check, tests, and build pass.
 
-## Phase 1 — Trustworthy publication vertical slice
+## Phase 1A — Authentication and authorization foundation
+
+**Delivered:** accessible PwD-user registration and credential sign-in/sign-out; normalized unique email with a read-only collision preflight; Argon2id credential hashes; transactional Better Auth database sessions; a minimal positive auth-route allowlist; inactive-user blocking before session insert and at every remaining session boundary; token-free sign-in JSON; centralized server RBAC; protected profile and minimal admin demonstration; safe return paths; development administrator seed; full-schema migration preservation, real HTTP authorization, security, accessibility, and integration tests.
+
+**Deferred:** password reset, email verification, MFA, OAuth, production deployment/session cleanup/distributed rate limits, user-management UI, and organization ownership enforcement.
+
+## Phase 1B — Trustworthy publication vertical slice
 
 **Goal:** create and retrieve trustworthy organization/service data end to end before importing or matching anything.
 
 **Implementation:**
 
-- Minimal secure credentials authentication and session management.
-- Server-enforced role and object-level authorization.
-- A development administrator seed using required environment variables, secure password hashing, and no committed credentials.
 - Accessible administrator CRUD for organizations and services.
 - Controlled `DRAFT`, `UNDER_REVIEW`, `PUBLISHED`, `NEEDS_REVIEW`, and `ARCHIVED` transitions.
 - Source and verification management, including access/verification/review dates and private notes.
@@ -28,7 +31,7 @@ Each phase is a small, demonstrable vertical slice. A phase begins only after it
 
 ## Phase 2 — Controlled spreadsheet import
 
-**Depends on:** Phase 1 manual CRUD, public projections, provenance rules, and audit behavior.
+**Depends on:** Phase 1B manual CRUD, public projections, provenance rules, and audit behavior.
 
 **Implementation:** staging tables/process, workbook validation, sheet/row provenance, normalization, duplicate candidates, error report, preview/diff, and administrator approval into the existing content workflow.
 

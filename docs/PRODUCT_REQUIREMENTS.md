@@ -17,7 +17,7 @@ B-SCAN Connect is an accessible support-navigation platform for trustworthy disc
 
 ## Non-goals
 
-The semester version does not provide marriage or matchmaking, payments, diagnosis, emergency services, AI/LLM matching, production SMS, a native mobile app, complex provider onboarding, large-scale scraping, or any guarantee of eligibility or acceptance. Phase 0 also excludes production authentication, working CRUD, imports, referrals, notifications, and matching.
+The semester version does not provide marriage or matchmaking, payments, diagnosis, emergency services, AI/LLM matching, production SMS, a native mobile app, complex provider onboarding, large-scale scraping, or any guarantee of eligibility or acceptance. Phase 1A provides local prototype authentication but still excludes production authentication/deployment, working content CRUD, imports, referrals, notifications, and matching.
 
 ## 5C Model Mapping
 

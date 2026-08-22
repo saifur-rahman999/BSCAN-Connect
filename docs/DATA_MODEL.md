@@ -13,7 +13,10 @@ The Prisma schema is the executable source of truth. This document explains inte
 
 ## Core entities
 
-- **User:** identity anchor, one stored role for the semester version, active status, and audit timestamps. Guests have no row.
+- **User:** identity anchor with normalized email, display name, email-verification placeholder, one stored role, active/suspended/deactivated status, privacy-notice acknowledgment metadata, and audit timestamps. Existing users safely default to no acknowledgment. Guests have no row.
+- **Account:** Better Auth identity linked to a User. Phase 1A stores only the credential provider and Argon2id password hash; plaintext passwords never enter the database.
+- **Session:** revocable Better Auth database session linked to a User. The opaque credential is delivered only through the HttpOnly cookie; successful sign-in JSON does not expose it. Application authorization reloads User status.
+- **Verification:** Better Auth's core token table, present for schema compatibility while email verification and reset flows remain disabled.
 - **UserProfile:** private matching context and consent. Multi-valued needs, skills, disability context, and accessibility preferences use child tables so they can be queried without comma-delimited fields.
 - **Organization:** a publishable provider record with contacts, services, opportunities, sources, and verification history.
 - **OrganizationContact:** contact details with `isPublic`; default is private.

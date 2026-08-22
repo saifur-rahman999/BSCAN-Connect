@@ -39,6 +39,8 @@ yarn-error.log*
 /prisma/*.db-journal
 /dev.db
 /dev.db-journal
+*.test.db
+*.test.db-journal
 /src/generated/prisma/
 
 # vercel

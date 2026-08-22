@@ -43,11 +43,13 @@ flowchart LR
 - Indexes follow known list, status, owner, deadline, and review-date queries.
 - Sensitive and internal fields are never selected by public repository functions.
 
-## Authentication and authorization plan
+## Authentication and authorization foundation
 
-Phase 0 defines role/permission policy but does not authenticate users. Phase 1 will add minimal secure credentials authentication with a maintained session library, Argon2id password hashes, secure HttpOnly/SameSite cookies, CSRF protection, login throttling, session rotation, and generic failure messages.
+Phase 1A uses exactly pinned Better Auth core/Prisma-adapter packages, transactional credential Accounts, revocable database Sessions, and Argon2id. A positive Next.js route allowlist exposes only POST signup, sign-in, and sign-out while preserving Better Auth's CSRF/origin/Fetch Metadata checks and process-local throttling. Registration is allowlisted by a request hook; server-owned role/status/privacy fields are forced by a database hook and blocked from generic updates. Duplicate signup responses have the same public response shape and never create a session. Successful sign-in returns only `{ "success": true }` while the opaque credential remains in the HttpOnly cookie.
 
-A development administrator will be created only by an explicit local seed command using environment-provided email/password values. The seed will hash the password, refuse missing or obviously weak values, update no production data, and never print or commit credentials.
+Session creation and refresh reload canonical User status. The central session-state resolver converts expected inactive/invalid sessions into safe UI states while propagating unexpected failures. The server-only data-access layer reloads an explicit active User projection on every protected boundary. Page visibility is not authorization. `authInterrupts` supplies the accessible true HTTP 403 response, verified through a real Next.js HTTP test. See `AUTHENTICATION.md` for the complete decision and limitations.
+
+The development administrator is created only by an explicit local seed using environment-provided values. The seed is idempotent, refuses promotion and production/non-local targets, hashes the password, fabricates no privacy acknowledgment, and never prints or commits credentials.
 
 Authorization order for every protected operation:
 

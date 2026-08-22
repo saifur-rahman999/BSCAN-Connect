@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { enMessages } from "@/i18n/messages/en";
+import { canAccessAdmin } from "@/lib/auth/authorization";
+import { getSessionState } from "@/lib/auth/current-user";
 
 import "./globals.css";
 
@@ -25,13 +27,23 @@ export const viewport: Viewport = {
   themeColor: "#F7FAF8",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const sessionState = await getSessionState();
+  const account = sessionState.kind === "active"
+    ? {
+        displayName: sessionState.user.displayName,
+        canAccessAdmin: canAccessAdmin(sessionState.user),
+      }
+    : null;
+
   return (
     <html lang="en">
       <body>
-        <AppShell>{children}</AppShell>
+        <AppShell account={account} hasInactiveSession={sessionState.kind === "inactive"}>
+          {children}
+        </AppShell>
       </body>
     </html>
   );
