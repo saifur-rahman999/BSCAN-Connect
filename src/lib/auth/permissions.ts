@@ -1,3 +1,5 @@
+import type { UserRole } from "@/generated/prisma/client";
+
 export const appRoles = [
   "GUEST",
   "PWD_USER",
@@ -6,7 +8,7 @@ export const appRoles = [
   "ORGANIZATION_REPRESENTATIVE",
 ] as const;
 
-export type AppRole = (typeof appRoles)[number];
+export type AppRole = UserRole | "GUEST";
 
 export const permissions = [
   "public:read",

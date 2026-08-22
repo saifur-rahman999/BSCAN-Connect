@@ -35,6 +35,7 @@ export default async function RootLayout({
     ? {
         displayName: sessionState.user.displayName,
         canAccessAdmin: canAccessAdmin(sessionState.user),
+        isPwdUser: sessionState.user.role === "PWD_USER",
       }
     : null;
 

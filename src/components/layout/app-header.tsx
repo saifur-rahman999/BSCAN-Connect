@@ -21,6 +21,7 @@ export function isNavigationItemCurrent(pathname: string, href: string) {
 export type HeaderAccount = {
   displayName: string;
   canAccessAdmin: boolean;
+  isPwdUser?: boolean;
 };
 
 export function AppHeader({
@@ -49,6 +50,7 @@ export function AppHeader({
           <nav aria-label={enMessages.navigation.label}>
             <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
               {primaryNavigation.map((item) => {
+                if (item.href === "/profile" && account && !account.isPwdUser) return null;
                 const isCurrent = isNavigationItemCurrent(pathname, item.href);
 
                 return (

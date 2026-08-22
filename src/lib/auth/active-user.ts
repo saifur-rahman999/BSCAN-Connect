@@ -1,14 +1,13 @@
 import "server-only";
 
-import type { PrismaClient } from "@/generated/prisma/client";
-import type { AppRole } from "@/lib/auth/permissions";
+import type { PrismaClient, UserRole } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 
 export type CurrentUser = {
   id: string;
   email: string;
   displayName: string;
-  role: Exclude<AppRole, "GUEST">;
+  role: UserRole;
   status: "ACTIVE";
 };
 

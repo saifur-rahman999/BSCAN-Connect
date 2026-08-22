@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { requirePermission, requireRole, requireUser } from "@/lib/auth/authorization";
-import type { AppRole } from "@/lib/auth/permissions";
+import type { UserRole } from "@/generated/prisma/client";
 
 const authState = vi.hoisted(() => ({
   user: null as null | {
     id: string;
     email: string;
     displayName: string;
-    role: Exclude<AppRole, "GUEST">;
+    role: UserRole;
     status: "ACTIVE";
   },
 }));
@@ -27,7 +27,7 @@ vi.mock("@/lib/auth/current-user", () => ({
 
 vi.mock("next/navigation", () => navigation);
 
-function activeUser(role: Exclude<AppRole, "GUEST">) {
+function activeUser(role: UserRole) {
   return {
     id: `fictional-${role.toLowerCase()}`,
     email: `${role.toLowerCase()}@example.invalid`,

@@ -56,6 +56,12 @@ enum DeliveryMode {
   NOT_SPECIFIED
 }
 
+enum LocationPurpose {
+  SERVICE
+  OPPORTUNITY
+  BOTH
+}
+
 enum EligibilityCriterionType {
   DISABILITY
   AGE
@@ -225,25 +231,33 @@ model Verification {
 }
 
 model UserProfile {
-  id                    String                    @id @default(cuid())
-  userId                String                    @unique
-  preferredLanguage     String                    @default("en")
-  dateOfBirth           DateTime?
-  gender                String?
-  division              String?
-  district              String?
-  upazila               String?
-  educationLevel        String?
-  preferredDeliveryMode DeliveryMode?
-  consentToMatching     Boolean                   @default(false)
-  consentRecordedAt     DateTime?
-  createdAt             DateTime                  @default(now())
-  updatedAt             DateTime                  @updatedAt
-  user                  User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  needs                 ProfileNeed[]
-  skills                ProfileSkill[]
-  disabilities          UserDisability[]
-  accessibility         AccessibilityPreference[]
+  id                     String                     @id @default(cuid())
+  userId                 String                     @unique
+  preferredLanguage      String                     @default("en")
+  dateOfBirth            DateTime?
+  gender                 String?
+  division               String?
+  district               String?
+  upazila                String?
+  educationLevel         String?
+  preferredDeliveryMode  DeliveryMode?
+  phone                  String?
+  preferredContactMethod String?
+  willingnessToRelocate  Boolean?
+  generalAvailability    String?
+  consentToMatching      Boolean                    @default(false)
+  consentVersion         String?
+  consentRecordedAt      DateTime?
+  consentRevokedAt       DateTime?
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
+  user                   User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  needs                  ProfileNeed[]
+  skills                 ProfileSkill[]
+  disabilities           UserDisability[]
+  accessibility          AccessibilityPreference[]
+  preferredLocations     ProfilePreferredLocation[]
+  opportunityTypes       ProfileOpportunityType[]
 }
 
 model ProfileNeed {
@@ -287,6 +301,30 @@ model AccessibilityPreference {
   profile     UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@unique([profileId, category])
+}
+
+model ProfilePreferredLocation {
+  id        String          @id @default(cuid())
+  profileId String
+  key       String
+  purpose   LocationPurpose @default(BOTH)
+  division  String?
+  district  String?
+  upazila   String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  profile   UserProfile     @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, key])
+}
+
+model ProfileOpportunityType {
+  id        String          @id @default(cuid())
+  profileId String
+  type      OpportunityType
+  profile   UserProfile     @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, type])
 }
 
 model Organization {
@@ -498,14 +536,18 @@ model Application {
 }
 
 model NotificationPreference {
-  id                 String  @id @default(cuid())
-  userId             String  @unique
-  inAppEnabled       Boolean @default(true)
-  emailEnabled       Boolean @default(true)
-  referralUpdates    Boolean @default(true)
-  applicationUpdates Boolean @default(true)
-  potentialMatches   Boolean @default(true)
-  user               User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  inAppEnabled         Boolean  @default(true)
+  emailEnabled         Boolean  @default(false)
+  smsEnabled           Boolean  @default(false)
+  referralUpdates      Boolean  @default(true)
+  applicationUpdates   Boolean  @default(true)
+  potentialMatches     Boolean  @default(true)
+  opportunityDeadlines Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @default(now()) @updatedAt
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Notification {
