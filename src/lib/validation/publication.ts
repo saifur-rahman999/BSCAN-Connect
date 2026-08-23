@@ -3,9 +3,9 @@ import { z } from "zod";
 type Clock = () => Date;
 
 const systemClock: Clock = () => new Date();
-const publicSourceProtocols = new Set(["http:", "https:"]);
+export const publicSourceProtocols = new Set(["http:", "https:"]);
 
-const publicSourceUrlSchema = z
+export const publicSourceUrlSchema = z
   .string()
   .trim()
   .min(1, "Source URL is required.")

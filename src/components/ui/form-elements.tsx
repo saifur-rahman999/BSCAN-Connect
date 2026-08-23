@@ -6,6 +6,7 @@ export type FormState = {
   errors?: Record<string, string[]>;
   message?: string;
   status?: "success" | "error" | "idle";
+  values?: Record<string, string>;
 };
 
 type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
@@ -116,6 +117,58 @@ export const FormSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
   }
 );
 FormSelect.displayName = "FormSelect";
+
+type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label: string;
+  description?: string;
+  error?: string[];
+};
+
+export const FormTextarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
+  ({ label, description, error, className, id: externalId, required, rows = 4, ...props }, ref) => {
+    const internalId = useId();
+    const id = externalId || internalId;
+    const descriptionId = `${id}-desc`;
+    const errorId = `${id}-error`;
+    const hasError = !!error?.length;
+
+    const describedBy = [
+      description ? descriptionId : null,
+      hasError ? errorId : null,
+    ].filter(Boolean).join(" ") || undefined;
+
+    return (
+      <div className={`space-y-1 ${className || ""}`}>
+        <label htmlFor={id} className="block text-sm font-medium text-ink">
+          {label} {required && <span aria-hidden="true" className="text-error">*</span>}
+        </label>
+        {description && (
+          <p id={descriptionId} className="text-sm text-muted">
+            {description}
+          </p>
+        )}
+        <textarea
+          id={id}
+          ref={ref}
+          rows={rows}
+          required={required}
+          aria-invalid={hasError ? "true" : undefined}
+          aria-describedby={describedBy}
+          className={`block w-full rounded-md border p-2 focus:ring-2 focus:ring-primary ${
+            hasError ? "border-error focus:ring-error" : "border-border"
+          }`}
+          {...props}
+        />
+        {hasError && (
+          <p id={errorId} className="text-sm font-medium text-error">
+            {error[0]}
+          </p>
+        )}
+      </div>
+    );
+  }
+);
+FormTextarea.displayName = "FormTextarea";
 
 type CheckboxProps = React.InputHTMLAttributes<HTMLInputElement> & {
   label: string;

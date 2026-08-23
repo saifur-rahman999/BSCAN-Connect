@@ -18,16 +18,17 @@ Each phase is a small, demonstrable vertical slice. A phase begins only after it
 
 **Goal:** create and retrieve trustworthy organization/service data end to end before importing or matching anything.
 
-**Implementation:**
+**Delivered (Demo Phase 1, administrator-managed):**
 
-- Accessible administrator CRUD for organizations and services.
-- Controlled `DRAFT`, `UNDER_REVIEW`, `PUBLISHED`, `NEEDS_REVIEW`, and `ARCHIVED` transitions.
-- Source and verification management, including access/verification/review dates and private notes.
-- A publish guard requiring adequate source and verified review evidence.
-- Public published-only organization/service browse, search, useful filters, and detail pages.
-- Zod validation, audit actor/timestamps, tests, and screen-reader-friendly success/error feedback.
+- Administrator-only CRUD-style management for organizations, services, and opportunities (`requireRole("BSCAN_ADMIN")` on every route and server action; genuine HTTP 403 otherwise).
+- Controlled `DRAFT`, `UNDER_REVIEW`, `PUBLISHED`, `NEEDS_REVIEW`, and `ARCHIVED` transitions using the shared policy; no deletion anywhere.
+- Source and verification management with append-only verification history, publication-preserving evidence rules, access/verification/review dates, and private notes.
+- A publish guard requiring adequate source evidence, valid chronology, a current successful verification, an unexpired Bangladesh-local deadline for opportunities, and inclusion-evidence summaries for disability-inclusive classifications.
+- Material-edit demotion of published records to NEEDS_REVIEW in one transaction, optimistic concurrency on every update, sanitized same-transaction audit logging, and accessible administration UI (filters, textual status badges, focusable error summaries, explicit archive confirmation).
 
-**Acceptance:** an administrator can securely sign in, create a sourced draft, submit/review/publish it, and a guest can find and open the safe public projection. Unauthorized and invalid transitions fail server-side. Internal contacts/notes never appear publicly.
+**Deferred to the next slice:** public published-only browse/search/detail pages for guests. The administrator workflow above must be reviewed first; the public projections already exist in code (`admin-projections.ts` plus the Phase 0 verification mapper) but no public discovery routes are exposed yet.
+
+**Acceptance:** an administrator can securely sign in, create a sourced draft, submit/review/publish it; material edits demote it to NEEDS_REVIEW until re-verified; unauthorized and invalid transitions fail server-side; internal contacts/notes never appear publicly.
 
 ## Phase 2 — Controlled spreadsheet import
 

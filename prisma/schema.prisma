@@ -328,29 +328,32 @@ model ProfileOpportunityType {
 }
 
 model Organization {
-  id                  String                @id @default(cuid())
-  name                String
-  slug                String                @unique
-  description         String
-  websiteUrl          String?
-  division            String?
-  district            String?
-  upazila             String?
-  status              ContentStatus         @default(DRAFT)
-  publishedAt         DateTime?
-  createdById         String?
-  updatedById         String?
-  createdAt           DateTime              @default(now())
-  updatedAt           DateTime              @updatedAt
-  createdBy           User?                 @relation("OrganizationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  updatedBy           User?                 @relation("OrganizationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  contacts            OrganizationContact[]
-  services            Service[]
-  opportunities       Opportunity[]
-  savedItems          SavedItem[]
-  reports             AccessibilityReport[]
-  sources             SourceReference[]
-  verificationRecords VerificationRecord[]
+  id                   String                @id @default(cuid())
+  name                 String
+  slug                 String                @unique
+  description          String
+  websiteUrl           String?
+  organizationType     String?
+  serviceAreaSummary   String?
+  accessibilitySummary String?
+  division             String?
+  district             String?
+  upazila              String?
+  status               ContentStatus         @default(DRAFT)
+  publishedAt          DateTime?
+  createdById          String?
+  updatedById          String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  createdBy            User?                 @relation("OrganizationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy            User?                 @relation("OrganizationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  contacts             OrganizationContact[]
+  services             Service[]
+  opportunities        Opportunity[]
+  savedItems           SavedItem[]
+  reports              AccessibilityReport[]
+  sources              SourceReference[]
+  verificationRecords  VerificationRecord[]
 
   @@index([status, name])
   @@index([district, status])
@@ -423,6 +426,7 @@ model Opportunity {
   upazila                      String?
   inclusionClassification      InclusionClassification  @default(GENERAL_UNVERIFIED)
   disabilityEligibilitySummary String?
+  eligibilitySummary           String?
   educationRequirement         String?
   minimumAge                   Int?
   maximumAge                   Int?

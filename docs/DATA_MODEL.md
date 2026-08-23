@@ -18,10 +18,10 @@ The Prisma schema is the executable source of truth. This document explains inte
 - **Session:** revocable Better Auth database session linked to a User. The opaque credential is delivered only through the HttpOnly cookie; successful sign-in JSON does not expose it. Application authorization reloads User status.
 - **Verification:** Better Auth's core token table, present for schema compatibility while email verification and reset flows remain disabled.
 - **UserProfile:** private matching context and consent. Multi-valued needs, skills, disability context, and accessibility preferences use child tables so they can be queried without comma-delimited fields.
-- **Organization:** a publishable provider record with contacts, services, opportunities, sources, and verification history.
+- **Organization:** a publishable provider record with contacts, services, opportunities, sources, and verification history. Demo Phase 1 adds nullable `organizationType` (≤100 chars), `serviceAreaSummary` (≤500), and `accessibilitySummary` (≤1,500).
 - **OrganizationContact:** contact details with `isPublic`; default is private.
 - **Service:** durable support linked to one organization, with category, location, delivery, accessibility, and eligibility summaries.
-- **Opportunity:** shared model for employment, education, training, and scholarships. Inclusion defaults to `GENERAL_UNVERIFIED`.
+- **Opportunity:** shared model for employment, education, training, and scholarships. Inclusion defaults to `GENERAL_UNVERIFIED`. Demo Phase 1 adds a nullable general `eligibilitySummary` (≤2,000) alongside the inclusion-specific `disabilityEligibilitySummary`. Date-only deadlines and active-from dates are stored as instants interpreted in Asia/Dhaka: a deadline is the last millisecond of the selected Bangladesh day, so the deadline day itself stays open; an active-from date is the first moment of that day. Bangladesh has no daylight saving time, so the conversion (`src/lib/admin/deadline.ts`) is deterministic and injectable-clock testable.
 - **OpportunityEligibility:** structured mandatory/weighted criteria and human explanation.
 - **SavedItem:** private bookmark targeting exactly one organization, service, or opportunity.
 - **Referral:** private request targeting exactly one service or opportunity, assigned optionally to an officer, with immutable history rows.
@@ -34,15 +34,30 @@ The Prisma schema is the executable source of truth. This document explains inte
 
 ## Provenance and publication invariant
 
-Before an organization, service, or opportunity can become `PUBLISHED`, the Phase 1 server use case must require:
+The Phase 1 administrator workflow enforces this guard in `src/lib/admin/publication-guard.ts` before any `UNDER_REVIEW → PUBLISHED` transition:
 
 1. At least one adequate `SourceReference` with an absolute credential-free `http:` or `https:` URL, title, and `accessedAt`. HTTPS is preferred, but HTTP is supported for legitimate sources that do not yet provide HTTPS.
-2. A `VerificationRecord` with `status = VERIFIED`, `verifiedById`, and `verifiedAt`.
-3. A valid `nextReviewAt` value for the semester publication guard so “currently verified” has an explicit review boundary.
-4. No known validation error or explicitly contradictory required fact.
-5. An authorized publisher and a successful `UNDER_REVIEW → PUBLISHED` transition.
+2. The **most recent** `VerificationRecord` must have `status = VERIFIED`, a verifier, and `verifiedAt`; an older VERIFIED row is not sufficient once anything newer was recorded.
+3. If the record was ever demoted by a material edit (`PUBLISHED → NEEDS_REVIEW` audit entry), only verification records created strictly after that demotion count as current — a new review is mandatory before republication.
+4. A valid `nextReviewAt` value later than both the verification instant and the validation time; access dates cannot be in the future or after the verification date.
+5. Required title/name and description text, an existing organization relationship for services/opportunities, and entity-specific rules:
+   - Organizations additionally require reachable contact information: a public contact entry (with email or phone) or a website URL.
+   - Services additionally require a category and usable summary/description.
+   - Opportunities additionally require an unexpired deadline (when set), and `PWD_RESERVED` / `EXPLICITLY_INCLUSIVE` classifications require a non-empty inclusion evidence summary; the baseline source requirement doubles as its supporting reference. `GENERAL_UNVERIFIED` is displayed exactly as “General (unverified)” and never described as disability-specific.
+6. An authorized publisher performing the transition through the server action.
 
-The Phase 0 Zod evidence schema models this guard, but no publishing endpoint exists yet. It rejects future access/verification dates, access after verification, and a next-review date that is not later than both verification and the current validation time. Time-dependent tests use an injected clock. `internalNotes` is internal-only and omitted by the public verification mapper.
+The Phase 0 Zod evidence schema remains the shared chronology validator behind this guard; there is no second conflicting system. Time-dependent tests use an injected clock.
+
+### Evidence lifecycle rules
+
+- Draft records (never published) may add, edit, and remove their own source references.
+- Once a record has been published (`publishedAt` set), previously supporting sources are preserved: they can no longer be removed or edited, while new sources may still be appended.
+- Archived records freeze evidence changes entirely.
+- Verification history is append-only: each review creates a new record; no code path updates or deletes old ones. Internal notes are visible only inside authorized administration pages and are stripped from every public projection and from AuditLog content.
+
+### Material edits
+
+`src/lib/admin/material-fields.ts` centrally defines the material fields per entity. Any material change to a PUBLISHED record moves it to NEEDS_REVIEW in the same transaction as the edit (publication timestamp and all history preserved) and requires a new verification before republishing. Contact-set changes on organizations count as material. Non-material administrative edits (no changed material field) may remain published; when uncertain, prefer NEEDS_REVIEW.
 
 SQLite/Prisma cannot express an “exactly one of these nullable foreign keys” check portably. Server validation must enforce it for `SavedItem`, `Referral`, `AccessibilityReport`, `SourceReference`, and `VerificationRecord`. Add database check constraints when migrating to PostgreSQL.
 
@@ -76,7 +91,13 @@ SQLite/Prisma cannot express an “exactly one of these nullable foreign keys”
 - `OFFERED → ACCEPTED | DECLINED_BY_USER`
 - `ACCEPTED`, `REJECTED`, `DECLINED_BY_USER`, and `WITHDRAWN` are terminal for the semester version.
 
-`src/lib/workflows/status-transitions.ts` is the Phase 0 executable policy and must remain synchronized with the Prisma enums.
+`src/lib/workflows/status-transitions.ts` is the Phase 0 executable policy and must remain synchronized with the Prisma enums. The Demo Phase 1 administrator workflow applies it to organizations, services, and opportunities: invalid transitions return accessible validation errors and never mutate the database. `ARCHIVED → DRAFT` is the privileged restoration; archived records remain visible to administrators only and are never treated as published.
+
+## Optimistic concurrency and audit behavior
+
+Every edit form carries the record’s `updatedAt` ISO timestamp. Updates run through an atomic `updateMany` predicate containing the record ID and the expected `updatedAt`; `count !== 1` yields an accessible concurrency error instructing the administrator to reload and review the newer version. Parent concurrency advancement and child mutations (for example organization contacts) share one transaction, as do status changes and their audit entries.
+
+Every successful mutation — create, update, submit for review, publish, mark needs-review, archive, restore to draft, add source, add verification — writes an `AuditLog` row in the same Prisma transaction. Summaries carry identifiers, entity type, previous/new status, and changed-field names only. Failed validation and failed authorization attempts write nothing.
 
 ## Relationship diagram
 
