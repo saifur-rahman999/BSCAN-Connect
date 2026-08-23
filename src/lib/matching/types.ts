@@ -44,6 +44,14 @@ export interface PrivateMatchProfile {
   skills: readonly string[];
   accessibilityPreferences: readonly string[];
   preferredDeliveryMethod?: string;
+  /**
+   * Added additively for Demo Phase 2. All fields remain optional so unknown
+   * facts stay unknown; the matcher never infers them.
+   */
+  ageYears?: number;
+  gender?: string;
+  interestedOpportunityTypes?: readonly string[];
+  willingToRelocate?: boolean;
 }
 
 export interface MatchExplanation {

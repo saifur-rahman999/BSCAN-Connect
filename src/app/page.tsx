@@ -48,7 +48,7 @@ export default function Home() {
               {enMessages.home.introduction}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="/support">Explore planned support</ButtonLink>
+              <ButtonLink href="/support">Find support</ButtonLink>
               <ButtonLink href="/opportunities" variant="secondary">
                 View opportunities
               </ButtonLink>

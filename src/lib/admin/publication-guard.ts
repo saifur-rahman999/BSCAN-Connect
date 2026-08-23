@@ -1,5 +1,6 @@
 import { createVerifiedPublicationEvidenceSchema } from "@/lib/validation/publication";
 import { isOpportunityExpired } from "@/lib/admin/deadline";
+import { latestVerificationRecord } from "@/lib/admin/verification-ordering";
 import type { AdminEntityType } from "@/lib/admin/material-fields";
 
 export const generalUnverifiedLabel = "General (unverified)";
@@ -161,16 +162,18 @@ export function evaluatePublicationReadiness(input: PublicationGuardInput): Publ
   // The most recent review governs currency: after any demotion to
   // NEEDS_REVIEW, a NEW verification record must be created before the record
   // may be published again; an older VERIFIED row alone is not sufficient.
-  const latestVerification = [...input.verificationRecords].sort((a, b) => {
-    const aTime = (a.createdAt ?? a.verifiedAt ?? new Date(0)).getTime();
-    const bTime = (b.createdAt ?? b.verifiedAt ?? new Date(0)).getTime();
-    if (aTime !== bTime) {
-      return bTime - aTime;
-    }
-    const aId = a.id ?? "";
-    const bId = b.id ?? "";
-    return aId < bId ? 1 : aId > bId ? -1 : 0;
-  })[0];
+  // Selection uses the centralized deterministic ordering shared with the
+  // public visibility policy.
+  const latestVerification = latestVerificationRecord(input.verificationRecords);
+  if (!latestVerification) {
+    // Unreachable: the empty-verification case returned above; kept for type
+    // safety with the shared ordering helper's null-returning contract.
+    problems.push({
+      field: "verification",
+      message: "A successful verification record is required before publication.",
+    });
+    return { ok: false, problems };
+  }
 
   const latestVerificationCreatedAt = latestVerification?.createdAt ?? latestVerification?.verifiedAt ?? null;
   if (
